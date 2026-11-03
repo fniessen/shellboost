@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help all lint-shell
 
-# Show this help.
+# Show available targets.
 help:
 	@printf '%s\n' "Usage: make TARGET" "" "Targets:"
 	@awk '\
