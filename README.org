@@ -120,7 +120,7 @@ steps:
      # ~/bin.
      for file in ~/bin/rc-bash-specific-settings-* \
                  ~/bin/rc-common-settings-*; do
-         if [ -f "$file" ]; then
+         if [[ -f "$file" ]]; then
              printf "Sourcing %s...\n" "$file"
              . "$file"
          fi
@@ -143,7 +143,7 @@ steps:
      # ~/bin.
      for file in ~/bin/rc-zsh-specific-settings-* \
                  ~/bin/rc-common-settings-*; do
-         if [ -f "$file" ]; then
+         if [[ -f "$file" ]]; then
              printf "Sourcing %s...\n" "$file"
              . "$file"
          fi
@@ -228,7 +228,7 @@ The following example sets up ~LS_COLORS~ to define color schemes for ~ls~ based
 on file types.
 
 #+begin_src shell
-if [ -r ~/.dircolors ]; then
+if [[ -r ~/.dircolors ]]; then
     eval "$(dircolors ~/.dircolors)" || eval "$(dircolors)"  # Fallback to default.
 fi
 #+end_src
@@ -266,7 +266,7 @@ and keeps the environment clean.
 # Add a directory to PATH if it exists and is not already included.
 lvn_add_to_path() {
     local dir="$1"
-    if [ -d "$dir" ] && [[ ":$PATH:" != *":$dir:"* ]]; then
+    if [[ -d "$dir" && ":$PATH:" != *":$dir:"* ]]; then
         export PATH="$dir:$PATH"
     fi
 }
@@ -318,7 +318,7 @@ TEXLIVE_DIR="$(
       | head -n 1
 )"
 
-if [ -n "$TEXLIVE_DIR" ] && [ -d "$TEXLIVE_DIR" ]; then
+if [[ -n "$TEXLIVE_DIR" && -d "$TEXLIVE_DIR" ]]; then
     # Compute bin path.
     TEXLIVE_BIN="${TEXLIVE_DIR}/bin/${TL_PLATFORM}"
 
@@ -464,7 +464,7 @@ This ensures every ~cd~ command saves the directory in the stack.
 
 #+begin_src shell :tangle bin/rc-zsh-specific-settings-shellboost
 # Exit if not running in Zsh.
-if [ -z "$ZSH_VERSION" ]; then
+if [[ -z "$ZSH_VERSION" ]]; then
     printf "ERROR: This script requires Zsh. Aborting.\n" >&2
     return 1
 fi
@@ -514,7 +514,7 @@ jumpd() {
     local line
     line=$(dirs -v | awk -v idx="$index" '$1 == idx { $1=""; sub(/^ +/, ""); print }')
 
-    if [ -z "$line" ]; then
+    if [[ -z "$line" ]]; then
         printf "jumpd: Invalid index: %s\n" "$index" >&2
         return 65                       # EX_DATAERR: Data format error.
     fi
@@ -605,7 +605,7 @@ if command -v rg >/dev/null 2>&1; then
 #+begin_src shell
     # Ripgrep with context, colorized output, and case-insensitive search.
     rgci() {
-        if [[ $# -eq 0 ]]; then
+        if (( $# == 0 )); then
             printf '\033[1;37;41mUsage: rgci SEARCH_PATTERN...\033[0m\n' >&2
             return 64                   # EX_USAGE: Command-line usage error.
         fi
@@ -640,7 +640,7 @@ if command -v rg >/dev/null 2>&1; then
 #+begin_src shell
     # Search by file extension (case-insensitive).
     rgext() {
-        if [[ $# -ne 2 ]]; then
+        if (( $# != 2 )); then
             printf '\033[1;37;41mUsage: rgext EXTENSION PATTERN\033[0m\n' >&2
             printf "Example: rgext txt 'hello world'\n" >&2
             return 64                   # EX_USAGE: Command-line usage error.
@@ -819,6 +819,18 @@ offers additional features such as the ability to scroll backward and improved
 performance, making it a better alternative.
 
 ~moar~ is a pager tool designed to be "nice to use for humans".
+
+Set ~LESS=-R~ so ~less~ displays ANSI color sequences without passing through
+other raw control characters. Existing ~LESS~ options are preserved.
+
+#+begin_src shell
+# Preserve ANSI color sequences in less output.
+case " ${LESS-} " in
+    *" -R "*) ;;
+    *) LESS="${LESS:+$LESS }-R" ;;
+esac
+export LESS
+#+end_src
 
 #+begin_src shell
 # Check if moar is installed before aliasing less.
@@ -1430,7 +1442,7 @@ boost_git_ps1() {
 # Display exit code at right if non-zero.
 show_exit_code_rprompt() {
     local exit_code=$1
-    if [[ $exit_code -ne 0 ]]; then
+    if (( exit_code != 0 )); then
         local separator_left="◄"
         local white_square="■"
 
@@ -1735,7 +1747,7 @@ shopt -s histappend
 
 # Add history management to the existing PROMPT_COMMAND: after each command,
 # append to the history file and reload it.
-if [ -n "$PROMPT_COMMAND" ]; then
+if [[ -n "$PROMPT_COMMAND" ]]; then
     PROMPT_COMMAND="$PROMPT_COMMAND; history -a; history -n"
 else
     PROMPT_COMMAND="history -a; history -n"
@@ -1816,6 +1828,25 @@ This behaviour has been observed with scripts such as ~git-switch-https-to-ssh~,
 where stderr messages are displayed after an interactive prompt even though they
 were emitted beforehand.
 #+end_warning
+
+*** Color stderr for a single command
+
+Use =bash bin/color-stderr-red COMMAND [args...]= to color one command's stderr
+in red without changing the shell's global redirections.  When stderr is not
+a terminal, the wrapper executes the command directly without adding ANSI codes.
+Terminal coloring uses Bash and cat, without Perl.
+
+The wrapper streams bytes without waiting for newlines or adding them,
+leaves stdout's data untouched, and waits for the colorizer to finish.  It preserves
+the command's exit status; if only the colorizer fails, it reports the failure
+and returns the colorizer's nonzero status.
+
+This is intended for non-interactive commands.  Stderr becomes a pipe, so the
+command no longer sees it as a terminal and stdout/stderr ordering is not
+guaranteed.  Red is enabled before streaming and reset at the end, even if
+stderr is empty.  When stdout shares the same terminal, it may also appear red
+during execution.  Existing ANSI sequences can override the red color.  Commands
+that leave background processes holding stderr open can delay completion.
 
 * Contribute to ShellBoost
 

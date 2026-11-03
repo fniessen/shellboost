@@ -1,7 +1,7 @@
 # Hey Emacs, this is a -*- sh -*- file ...
 # NOTE: This file is meant to be sourced (e.g. from .bashrc or .zshrc)
 
-# Last modified: <20261023.1149>
+# Last modified: <20261103.1512>
 
 # Set the maximum directory stack size to 10.
 DIRSTACKSIZE=10
@@ -68,7 +68,7 @@ jumpd() {
     local line
     line=$(dirs -v | awk -v idx="$index" '$1 == idx { $1=""; sub(/^ +/, ""); print }')
 
-    if [ -z "$line" ]; then
+    if [[ -z "$line" ]]; then
         printf "jumpd: Invalid index: %s\n" "$index" >&2
         return 65                       # EX_DATAERR: Data format error.
     fi
@@ -228,7 +228,7 @@ boost_git_ps1() {
 # Display exit code at right if non-zero.
 show_exit_code_rprompt() {
     local exit_code=$1
-    if [[ $exit_code -ne 0 ]]; then
+    if (( exit_code != 0 )); then
         local separator_left="◄"
         local white_square="■"
 
@@ -348,7 +348,7 @@ shopt -s histappend
 
 # Add history management to the existing PROMPT_COMMAND: after each command,
 # append to the history file and reload it.
-if [ -n "$PROMPT_COMMAND" ]; then
+if [[ -n "$PROMPT_COMMAND" ]]; then
     PROMPT_COMMAND="$PROMPT_COMMAND; history -a; history -n"
 else
     PROMPT_COMMAND="history -a; history -n"

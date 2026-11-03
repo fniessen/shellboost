@@ -1,7 +1,7 @@
 # Hey Emacs, this is a -*- sh -*- file ...
 # NOTE: This file is meant to be sourced (e.g. from .bashrc or .zshrc)
 
-# Last modified: <20261023.1051>
+# Last modified: <20261103.1512>
 
 # Customize shell environment with aliases, PATH tweaks, and tool enhancements.
 
@@ -21,7 +21,7 @@ else
     printf >&2 "Hint: You may need to manually install it with 'sudo locale-gen %s'.\n" "$locale"
 fi
 
-if [ -r ~/.dircolors ]; then
+if [[ -r ~/.dircolors ]]; then
     eval "$(dircolors ~/.dircolors)" || eval "$(dircolors)"  # Fallback to default.
 fi
 
@@ -31,7 +31,7 @@ export TIME_STYLE=+"%Y-%m-%d %a %H:%M"
 # Add a directory to PATH if it exists and is not already included.
 lvn_add_to_path() {
     local dir="$1"
-    if [ -d "$dir" ] && [[ ":$PATH:" != *":$dir:"* ]]; then
+    if [[ -d "$dir" && ":$PATH:" != *":$dir:"* ]]; then
         export PATH="$dir:$PATH"
     fi
 }
@@ -51,7 +51,7 @@ TEXLIVE_DIR="$(
       | head -n 1
 )"
 
-if [ -n "$TEXLIVE_DIR" ] && [ -d "$TEXLIVE_DIR" ]; then
+if [[ -n "$TEXLIVE_DIR" && -d "$TEXLIVE_DIR" ]]; then
     # Compute bin path.
     TEXLIVE_BIN="${TEXLIVE_DIR}/bin/${TL_PLATFORM}"
 
@@ -108,7 +108,7 @@ if command -v rg >/dev/null 2>&1; then
 
     # Ripgrep with context, colorized output, and case-insensitive search.
     rgci() {
-        if [[ $# -eq 0 ]]; then
+        if (( $# == 0 )); then
             printf '\033[1;37;41mUsage: rgci SEARCH_PATTERN...\033[0m\n' >&2
             return 64                   # EX_USAGE: Command-line usage error.
         fi
@@ -137,7 +137,7 @@ if command -v rg >/dev/null 2>&1; then
 
     # Search by file extension (case-insensitive).
     rgext() {
-        if [[ $# -ne 2 ]]; then
+        if (( $# != 2 )); then
             printf '\033[1;37;41mUsage: rgext EXTENSION PATTERN\033[0m\n' >&2
             printf "Example: rgext txt 'hello world'\n" >&2
             return 64                   # EX_USAGE: Command-line usage error.
@@ -156,6 +156,13 @@ if command -v bat >/dev/null 2>&1; then
     # Better cat.
     alias cat='bat'
 fi
+
+# Preserve ANSI color sequences in less output.
+case " ${LESS-} " in
+    *" -R "*) ;;
+    *) LESS="${LESS:+$LESS }-R" ;;
+esac
+export LESS
 
 # Check if moar is installed before aliasing less.
 if command -v moar >/dev/null 2>&1; then

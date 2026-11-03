@@ -1,25 +1,35 @@
 #!/usr/bin/env bash
 
-# Ensure at least one argument (the script to run).
-if [[ $# -lt 1 ]]; then
-    printf '%s\n' "Usage: $0 /PATH/TO/SCRIPT [args...]" >&2
+if (( $# < 1 )); then
+    printf '%s\n' "Usage: $0 COMMAND [args...]" >&2
     exit 1
 fi
 
-# ANSI codes.
-RED='\033[31m'
-RESET='\033[0m'
+if [[ ! -t 2 ]]; then
+    exec "$@"
+fi
 
-# Extract the script path and shift to get the rest as arguments.
-TARGET_SCRIPT="$1"
-shift
-
-# Launch the target script with stderr wrapped in red.
-(
-    # Redirect stderr inside a subshell to isolate it.
-    exec 2> >(
-        awk -v red="$RED" -v reset="$RESET" \
-            '{ printf "%s%s%s\n", red, $0, reset > "/dev/stderr" }'
-    )
-    exec "$TARGET_SCRIPT" "$@"
+# Stream bytes unchanged, including NULs and partial lines.
+exec {color_fd}> >(
+    printf '\033[31m' >&2 || exit 1
+    cat >&2
+    stream_status=$?
+    printf '\033[0m' >&2 || exit 1
+    exit "$stream_status"
 )
+color_pid=$!
+
+"$@" 2>&"$color_fd" {color_fd}>&-
+command_status=$?
+exec {color_fd}>&-
+
+wait "$color_pid"
+color_status=$?
+if (( color_status != 0 )); then
+    printf 'color-stderr-red: colorizer exited with status %d.\n' "$color_status" >&2
+    if (( command_status == 0 )); then
+        exit "$color_status"
+    fi
+fi
+
+exit "$command_status"
