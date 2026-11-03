@@ -1,13 +1,17 @@
 # Hey Emacs, this is a -*- sh -*- file ...
 # NOTE: This file is meant to be sourced (e.g. from .bashrc or .zshrc)
 
-# Last modified: <20261103.1512>
+# Last modified: <20261103.1524>
 
 # Customize shell environment with aliases, PATH tweaks, and tool enhancements.
 
 # Set the default editor (change 'emacs' to your preferred editor).
 export VISUAL=emacs
 export EDITOR="$VISUAL"
+
+# Set the default pager and its options.
+export PAGER=less
+export LESS='-FRX'
 
 # Check and configure locale settings.
 locale="en_US.utf8"
@@ -155,19 +159,6 @@ alias path='echo "$PATH" | tr ":" "\n"'
 if command -v bat >/dev/null 2>&1; then
     # Better cat.
     alias cat='bat'
-fi
-
-# Preserve ANSI color sequences in less output.
-case " ${LESS-} " in
-    *" -R "*) ;;
-    *) LESS="${LESS:+$LESS }-R" ;;
-esac
-export LESS
-
-# Check if moar is installed before aliasing less.
-if command -v moar >/dev/null 2>&1; then
-    # Better less.
-    alias less='moar'
 fi
 
 # Check if htop is installed before aliasing top.

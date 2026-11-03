@@ -195,6 +195,36 @@ export EDITOR="$VISUAL"
 - ~EDITOR~: Specifies the default editor for command-line tools that invoke an
   editor without needing full-screen interaction.
 
+** Pager configuration
+
+~PAGER~ selects the default pager used by command-line programs.  ~LESS~
+configures the behavior of ~less~:
+
+- ~-F~ exits automatically if the output fits on one screen.
+- ~-R~ preserves ANSI color escape sequences.
+- ~-X~ prevents the terminal screen from being cleared on exit.
+
+#+begin_src shell :tangle bin/rc-common-settings-shellboost
+# Set the default pager and its options.
+export PAGER=less
+export LESS='-FRX'
+#+end_src
+
+The ~less~ command is a powerful pager for viewing long command output and text
+files.  Unlike ~more~, it supports both forward and backward navigation,
+efficient searching, and does not need to load the entire input before
+displaying it.
+
+Useful navigation commands include:
+
+- ~/text~ :: Search forward for ~text~.
+- ~?text~ :: Search backward for ~text~.
+- ~n~ :: Repeat the previous search.
+- ~N~ :: Repeat the previous search in the opposite direction.
+- ~g~ :: Go to the beginning of the input.
+- ~G~ :: Go to the end of the input.
+- ~q~ :: Quit ~less~.
+
 ** Localization and character encoding settings
 
 The code snippet sets environment variables related to localization and
@@ -809,34 +839,6 @@ a better user interface for viewing files.
 if command -v bat >/dev/null 2>&1; then
     # Better cat.
     alias cat='bat'
-fi
-#+end_src
-
-*** Better alternative to less
-
-The ~less~ command is widely used for paging through long outputs. However, ~most~
-offers additional features such as the ability to scroll backward and improved
-performance, making it a better alternative.
-
-~moar~ is a pager tool designed to be "nice to use for humans".
-
-Set ~LESS=-R~ so ~less~ displays ANSI color sequences without passing through
-other raw control characters. Existing ~LESS~ options are preserved.
-
-#+begin_src shell
-# Preserve ANSI color sequences in less output.
-case " ${LESS-} " in
-    *" -R "*) ;;
-    *) LESS="${LESS:+$LESS }-R" ;;
-esac
-export LESS
-#+end_src
-
-#+begin_src shell
-# Check if moar is installed before aliasing less.
-if command -v moar >/dev/null 2>&1; then
-    # Better less.
-    alias less='moar'
 fi
 #+end_src
 
