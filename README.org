@@ -520,14 +520,14 @@ pushd /etc
 pushd /usr
 pushd /var
 
-dirs
+dirs -v
 # 0  /var
 # 1  /usr
 # 2  /etc
 # 3  ~
 
-cd1  # Equivalent to cd -1 -> /usr.
-cd2  # Equivalent to cd -2 -> /etc.
+cd1  # Go to entry 1 -> /usr.
+cd2  # Go to entry 2 -> /etc.
 #+end_src
 
 ***** Configuration for Bash
@@ -563,15 +563,24 @@ done
 
 ***** Configuration for Zsh
 
-Normally, ~cd -1~ moves to the *previous directory* in the stack, ~cd -2~ to the one
-before that, and so on. However, with the following aliases, you can simply type
-the number of the stack entry you want to visit, like ~1~.
+Use ~cd1~ or ~1~ to visit entry 1 as displayed by ~d~, ~cd2~ or ~2~ for entry 2, and so
+on. These aliases follow the displayed numbering whether or not the Zsh option
+~PUSHD_MINUS~ is enabled.
 
 #+begin_src shell :tangle bin/rc-zsh-specific-settings-shellboost
-# Define aliases for switching to specific stack entries (cd -N).
+# Select the displayed stack index regardless of PUSHD_MINUS.
+shellboost_cd_stack() {
+  if [[ -o PUSHD_MINUS ]]; then
+    cd "-$1"
+  else
+    cd "+$1"
+  fi
+}
+
+# Define aliases for switching to specific stack entries.
 for i in {1..9}; do
-  alias $i="cd -$i"
-  alias cd$i="cd -$i"
+  alias $i="shellboost_cd_stack $i"
+  alias cd$i="shellboost_cd_stack $i"
 done
 # '1' or 'cd1' moves to the most recent directory.
 # '2' or 'cd2' moves to the second most recent directory.
