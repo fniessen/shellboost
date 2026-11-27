@@ -448,7 +448,7 @@ cd() {
     local previous_dir=$PWD
 
     # Attempt to change directory using built-in cd.
-    if builtin cd "$@" 2>/dev/null; then
+    if builtin cd "$@"; then
         # Normalize the current directory path for comparison.
         local current_dir
         current_dir=$(realpath "$PWD" 2>/dev/null || printf "%s\n" "$PWD")
@@ -483,7 +483,6 @@ cd() {
             fi
         done
     else
-        printf "cd: no such file or directory: %s\n" "$*" >&2
         return 2
     fi
 }

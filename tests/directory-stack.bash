@@ -5,6 +5,7 @@ root=$(builtin cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 cleanup() {
     builtin cd /
+    rm -- "$tmp/file"
     rmdir -- "$tmp/space \$name"
     local i
     for ((i=0; i<12; i++)); do
@@ -15,6 +16,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -- "$tmp/space \$name"
+: > "$tmp/file"
 for ((i=0; i<12; i++)); do
     mkdir -- "$tmp/$i"
 done
@@ -68,6 +70,22 @@ status=0
 cd "$tmp/missing" 2>/dev/null || status=$?
 [[ $status == 2 ]]
 assert_stack "$tmp/space \$name" "$tmp/1" "$tmp/0" "$tmp"
+
+assert_cd_diagnostic() {
+    local native actual status=0
+    native=$(builtin cd "$@" 2>&1) || :
+    actual=$(cd "$@" 2>&1) || status=$?
+    if [[ $status != 2 || ${actual##*: cd: } != "${native##*: cd: }" ]]; then
+        printf 'Expected native cd diagnostic; got: %s\n' "$actual" >&2
+        exit 1
+    fi
+}
+
+assert_cd_diagnostic "$tmp/missing"
+assert_cd_diagnostic "$tmp/file"
+assert_cd_diagnostic "$tmp/0" "$tmp/1"
+assert_stack "$tmp/space \$name" "$tmp/1" "$tmp/0" "$tmp"
+
 rmdir -- "$tmp/0"
 status=0
 cd2 2>/dev/null || status=$?
