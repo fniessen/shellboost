@@ -87,6 +87,11 @@ alias lsf="ls -p --color=auto | grep -v '/$'"
 # Display a detailed, human-readable listing of all entries.
 alias ll='ls -lahF --color=auto'
 
+# Confirm deletions and overwrites.
+alias rm='rm -i'
+alias cp='cp -i'
+alias mv='mv -i'
+
 # Define aliases for changing directory up levels.
 alias ..='cd ..'
 alias ...='cd ../..'

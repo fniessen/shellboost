@@ -402,6 +402,18 @@ alias lsf="ls -p --color=auto | grep -v '/$'"
 alias ll='ls -lahF --color=auto'
 #+end_src
 
+** Protecting files
+
+Ask for confirmation before removing files or overwriting them with ~cp~ or ~mv~.
+These aliases do not protect scripts or commands that bypass or override them.
+
+#+begin_src shell
+# Confirm deletions and overwrites.
+alias rm='rm -i'
+alias cp='cp -i'
+alias mv='mv -i'
+#+end_src
+
 ** Changing working directory
 
 *** Navigating levels up
