@@ -445,42 +445,43 @@ fi
 
 # Custom cd function that maintains a directory stack with unique entries.
 cd() {
+    local previous_dir=$PWD
+
     # Attempt to change directory using built-in cd.
     if builtin cd "$@" 2>/dev/null; then
         # Normalize the current directory path for comparison.
         local current_dir
         current_dir=$(realpath "$PWD" 2>/dev/null || printf "%s\n" "$PWD")
 
-        # Get the current directory stack without the top entry (current dir).
-        local stack
-        stack=$(dirs -p -l | tail -n +2)
-
-        # Clear the existing stack to rebuild it without duplicates.
-        while popd -n >/dev/null 2>&1; do :; done
-
-        # Rebuild the stack, excluding the current directory.
-        local temp_stack=()
-        while IFS= read -r dir; do
-            # Normalize directory path for comparison.
-            local normalized_dir
-            normalized_dir=$(realpath "$dir" 2>/dev/null || printf "%s\n" "$dir")
-            if [[ "$normalized_dir" != "$current_dir" ]]; then
-                temp_stack+=("$dir")
+        # Keep the previous directory and existing entries, without duplicates.
+        local dir normalized_dir existing_dir duplicate
+        local -a temp_stack=() normalized_stack=("$current_dir")
+        for dir in "$previous_dir" "${DIRSTACK[@]:1}"; do
+            if (( ${#temp_stack[@]} >= ${DIRSTACKSIZE:-10} - 1 )); then
+                break
             fi
-        done <<< "$stack"
-
-        # Push unique directories back to the stack, respecting DIRSTACKSIZE.
-        local stack_size=${#temp_stack[@]}
-        for ((i=$stack_size-1; i>=0 && stack_size<${DIRSTACKSIZE:-10}-1; i--)); do
-            pushd -n "${temp_stack[$i]}" >/dev/null 2>&1
-            ((stack_size++))
+            normalized_dir=$(realpath "$dir" 2>/dev/null || printf "%s\n" "$dir")
+            duplicate=false
+            for existing_dir in "${normalized_stack[@]}"; do
+                if [[ "$normalized_dir" == "$existing_dir" ]]; then
+                    duplicate=true
+                    break
+                fi
+            done
+            if [[ $duplicate == false ]]; then
+                temp_stack+=("$dir")
+                normalized_stack+=("$normalized_dir")
+            fi
         done
 
-        # Add the current directory to the stack.
-        pushd -n "$PWD" >/dev/null 2>&1
-
-        # # Provide feedback (show stack excluding the current directory at index 0).
-        # dirs -v | tail -n +2 | head -n 9 | sed 's_^ __'
+        # Rebuild the stack in most-recent-first order.
+        dirs -c
+        local i
+        for ((i=${#temp_stack[@]}-1; i>=0; i--)); do
+            if ! pushd -n "${temp_stack[$i]}" >/dev/null; then
+                return 1
+            fi
+        done
     else
         printf "cd: Failed to change directory to: %s\n" "$*" >&2
         return 2
@@ -541,25 +542,14 @@ jumpd() {
         return 64                       # EX_USAGE: Command-line usage error.
     fi
 
-    local line
-    line=$(dirs -v | awk -v idx="$index" '$1 == idx { $1=""; sub(/^ +/, ""); print }')
-
-    if [[ -z "$line" ]]; then
-        printf "jumpd: Invalid index: %s\n" "$index" >&2
+    index=${index#"${index%%[!0]*}"}
+    index=${index:-0}
+    if (( ${#index} > 9 )) || (( 10#$index >= ${#DIRSTACK[@]} )); then
+        printf "jumpd: Invalid index: %s\n" "$1" >&2
         return 65                       # EX_DATAERR: Data format error.
     fi
 
-    # Expand ~ using eval.
-    local target_dir
-    target_dir=$(eval printf "%s\\\n" "$line") # With newline.
-
-    if builtin cd "$target_dir" 2>/dev/null; then
-        # Successfully changed directory, do nothing.
-        :
-    else
-        printf "jumpd: Failed to cd to: %s\n" "$target_dir" >&2
-        return 71                       # EX_OSERR: System error.
-    fi
+    cd -- "${DIRSTACK[10#$index]}" || return 71 # EX_OSERR: System error.
 }
 
 # Define cdN() functions for switching to specific stack entries using jumpd.
