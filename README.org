@@ -483,7 +483,7 @@ cd() {
             fi
         done
     else
-        printf "cd: Failed to change directory to: %s\n" "$*" >&2
+        printf "cd: no such file or directory: %s\n" "$*" >&2
         return 2
     fi
 }
@@ -492,6 +492,9 @@ cd() {
 This ensures every ~cd~ command saves the directory in the stack.
 
 ***** Configuration for Zsh
+
+Deduplicate stack entries by their physical directory, while retaining the
+most recent logical path for display and navigation.
 
 #+begin_src shell :tangle bin/rc-zsh-specific-settings-shellboost
 # Exit if not running in Zsh.
@@ -506,6 +509,31 @@ export DIRSTACKSIZE
 
 setopt AUTO_PUSHD
 setopt PUSHD_IGNORE_DUPS
+
+# Keep the most recent logical path for each physical directory.
+shellboost_deduplicate_dirstack() {
+  emulate -L zsh
+  local dir normalized_dir existing_dir duplicate
+  local -a unique_stack normalized_stack
+  normalized_stack=("${PWD:A}")
+  for dir in "${dirstack[@]}"; do
+    normalized_dir=${dir:A}
+    duplicate=false
+    for existing_dir in "${normalized_stack[@]}"; do
+      if [[ "$normalized_dir" == "$existing_dir" ]]; then
+        duplicate=true
+        break
+      fi
+    done
+    if [[ $duplicate == false ]]; then
+      unique_stack+=("$dir")
+      normalized_stack+=("$normalized_dir")
+    fi
+  done
+  dirstack=("${unique_stack[@]}")
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook chpwd shellboost_deduplicate_dirstack
 #+end_src
 
 **** Quick access to recently used directories
@@ -1547,7 +1575,6 @@ PROMPT_COMMAND='last=$?; show_exit_code_rprompt $last; set_prompt'
 # Zsh Powerline Prompt - Identical to Bash
 # -------------------------------------------------
 setopt PROMPT_SUBST
-autoload -Uz add-zsh-hook
 
 # === Git Status (replaces __git_ps1) ===
 git_prompt_info() {

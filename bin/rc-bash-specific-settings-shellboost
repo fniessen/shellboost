@@ -1,7 +1,7 @@
 # Hey Emacs, this is a -*- sh -*- file ...
 # NOTE: This file is meant to be sourced (e.g. from .bashrc or .zshrc)
 
-# Last modified: <20261127.1541>
+# Last modified: <20261127.1559>
 
 # Set the maximum directory stack size to 10.
 DIRSTACKSIZE=10
@@ -52,7 +52,7 @@ cd() {
             fi
         done
     else
-        printf "cd: Failed to change directory to: %s\n" "$*" >&2
+        printf "cd: no such file or directory: %s\n" "$*" >&2
         return 2
     fi
 }

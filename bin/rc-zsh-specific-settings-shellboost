@@ -1,7 +1,7 @@
 # Hey Emacs, this is a -*- sh -*- file ...
 # NOTE: This file is meant to be sourced (e.g. from .bashrc or .zshrc)
 
-# Last modified: <20261103.1512>
+# Last modified: <20261127.1559>
 
 # Exit if not running in Zsh.
 if [[ -z "$ZSH_VERSION" ]]; then
@@ -15,6 +15,31 @@ export DIRSTACKSIZE
 
 setopt AUTO_PUSHD
 setopt PUSHD_IGNORE_DUPS
+
+# Keep the most recent logical path for each physical directory.
+shellboost_deduplicate_dirstack() {
+  emulate -L zsh
+  local dir normalized_dir existing_dir duplicate
+  local -a unique_stack normalized_stack
+  normalized_stack=("${PWD:A}")
+  for dir in "${dirstack[@]}"; do
+    normalized_dir=${dir:A}
+    duplicate=false
+    for existing_dir in "${normalized_stack[@]}"; do
+      if [[ "$normalized_dir" == "$existing_dir" ]]; then
+        duplicate=true
+        break
+      fi
+    done
+    if [[ $duplicate == false ]]; then
+      unique_stack+=("$dir")
+      normalized_stack+=("$normalized_dir")
+    fi
+  done
+  dirstack=("${unique_stack[@]}")
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook chpwd shellboost_deduplicate_dirstack
 
 # Select the displayed stack index regardless of PUSHD_MINUS.
 shellboost_cd_stack() {
@@ -142,7 +167,6 @@ bindkey '^x^e' edit-command-line
 # Zsh Powerline Prompt - Identical to Bash
 # -------------------------------------------------
 setopt PROMPT_SUBST
-autoload -Uz add-zsh-hook
 
 # === Git Status (replaces __git_ps1) ===
 git_prompt_info() {
